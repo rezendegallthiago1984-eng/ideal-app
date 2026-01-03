@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>IDEAL - Mercearia & Padaria</title>
+<meta name="theme-color" content="#ffcc00">
+<style>
+:root{
+  --bg:#0b0b0b;--panel:#111;--accent:#ffcc00;--text:#fff;--muted:#aaa;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:var(--bg);color:var(--text)}
+header{display:flex;align-items:center;gap:12px;padding:12px;background:#fff;color:#000}
+header img{width:60px;height:60px;border-radius:12px}
+button{cursor:pointer}
+.btn{background:var(--accent);border:none;padding:10px 14px;border-radius:10px;font-weight:700}
+.btn-outline{background:transparent;border:2px solid var(--accent);color:var(--accent);border-radius:10px;padding:8px 10px}
+main{padding:14px}
+.prod{background:var(--panel);border-radius:12px;padding:10px;margin-bottom:10px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+background:var(--accent);color:#000;padding:8px 12px;border-radius:8px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center}
+.modal .box{background:#111;padding:14px;border-radius:12px;width:95%;max-width:500px}
+.pay{border:2px solid #333;padding:8px 10px;border-radius:10px}
+.pay.active{border-color:var(--accent)}
+</style>
+</head>
+<body>
+
+<header>
+  <img id="logo" src="https://i.imgur.com/crXqQ8p.png">
+  <div>
+    <strong id="nomeLoja">IDEAL</strong><br>
+    <small id="subLoja">Mercearia & Padaria</small>
+  </div>
+  <div style="margin-left:auto">
+    <button class="btn-outline" onclick="openAdmin()">ADM</button>
+  </div>
+</header>
+
+<main>
+  <h3>Produtos</h3>
+  <div id="lista"></div>
+  <button class="btn" onclick="checkout()">Finalizar Pedido</button>
+</main>
+
+<div class="modal" id="modal">
+  <div class="box" id="modalBox"></div>
+</div>
+
+<script>
+const CFG_KEY="ideal_cfg";
+const PROD_KEY="ideal_prod";
+
+let CFG=JSON.parse(localStorage.getItem(CFG_KEY))||{
+ nome:"IDEAL",sub:"Mercearia & Padaria",whats:"5567993116795",
+ lat:-20.42035,lon:-54.61396,adminPwd:"admin123"
+};
+
+let PRODUTOS=JSON.parse(localStorage.getItem(PROD_KEY))||[
+ {id:1,nome:"Pão Francês",preco:0.80},
+ {id:2,nome:"Chipa",preco:1.50},
+ {id:3,nome:"Coca-Cola Lata",preco:6.00}
+];
+
+document.getElementById("nomeLoja").innerText=CFG.nome;
+document.getElementById("subLoja").innerText=CFG.sub;
+
+function render(){
+ const d=document.getElementById("lista");d.innerHTML="";
+ PRODUTOS.forEach(p=>{
+  d.innerHTML+=`
+   <div class="prod">
+     <strong>${p.nome}</strong><br>
+     R$ ${p.preco.toFixed(2)}
+     <div><button class="btn" onclick="add(${p.id})">Adicionar</button></div>
+   </div>`;
+ });
+}
+let CART=[];
+function add(id){
+ const p=PRODUTOS.find(x=>x.id===id);
+ CART.push(p);
+ toast("Adicionado "+p.nome);
+}
+
+function checkout(){
+ if(!CART.length){toast("Carrinho vazio");return;}
+ let total=CART.reduce((s,i)=>s+i.preco,0);
+ openModal(`
+  <h3>Finalizar Pedido</h3>
+  <label>Nome<input id="cliNome"></label>
+  <label>CEP<input id="cliCep"></label>
+  <h4>Pagamento</h4>
+  <div style="display:flex;gap:8px">
+    <div class="pay active" onclick="paySel(this)">PIX</div>
+    <div class="pay" onclick="paySel(this)">Dinheiro</div>
+  </div>
+  <p>Total: R$ ${total.toFixed(2)}</p>
+  <button class="btn" onclick="send()">Enviar WhatsApp</button>
+ `);
+}
+
+function paySel(el){
+ document.querySelectorAll(".pay").forEach(p=>p.classList.remove("active"));
+ el.classList.add("active");
+}
+
+function send(){
+ const nome=document.getElementById("cliNome").value;
+ const cep=document.getElementById("cliCep").value;
+ if(!nome){alert("Informe o nome");return;}
+ let txt=`Pedido IDEAL%0ACliente: ${nome}%0ACEP: ${cep}`;
+ window.open("https://wa.me/"+CFG.whats+"?text="+txt);
+ closeModal();
+ CART=[];
+}
+
+function openAdmin(){
+ const pwd=prompt("Senha ADM");
+ if(pwd!==CFG.adminPwd){alert("Senha incorreta");return;}
+ openModal(`
+  <h3>Admin</h3>
+  <label>Nome Loja<input id="aNome" value="${CFG.nome}"></label>
+  <label>Whats<input id="aWhats" value="${CFG.whats}"></label>
+  <button class="btn" onclick="saveAdm()">Salvar</button>
+ `);
+}
+
+function saveAdm(){
+ CFG.nome=document.getElementById("aNome").value;
+ CFG.whats=document.getElementById("aWhats").value;
+ localStorage.setItem(CFG_KEY,JSON.stringify(CFG));
+ location.reload();
+}
+
+function openModal(html){
+ document.getElementById("modalBox").innerHTML=html;
+ document.getElementById("modal").style.display="flex";
+}
+function closeModal(){document.getElementById("modal").style.display="none";}
+
+function toast(t){
+ const d=document.createElement("div");
+ d.className="toast";d.innerText=t;document.body.appendChild(d);
+ setTimeout(()=>d.remove(),1500);
+}
+
+render();
+</script>
+</body>
+</html>
